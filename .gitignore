@@ -16,3 +16,4 @@ server/settings.json
 .swiftpm/
 xcuserdata/
 *.xcuserstate
+构建产物/
