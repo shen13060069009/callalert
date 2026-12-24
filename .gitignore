@@ -1,0 +1,10 @@
+node_modules/
+server/config.json
+server/tokens.json
+server/*.p8
+server/*.p12
+server/*.mobileprovision
+*.ipa
+Payload/
+build/
+.DS_Store
