@@ -1,0 +1,15 @@
+name: fetch-sideloadly
+on: workflow_dispatch
+jobs:
+  get:
+    runs-on: ubuntu-latest
+    steps:
+      - name: download
+        run: |
+          curl -fL --retry 3 -o SideloadlySetup64.exe https://sideloadly.io/SideloadlySetup64.exe
+          ls -lh SideloadlySetup64.exe
+          sha256sum SideloadlySetup64.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Sideloadly
+          path: SideloadlySetup64.exe
