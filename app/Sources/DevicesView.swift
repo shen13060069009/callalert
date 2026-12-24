@@ -81,9 +81,9 @@ struct DevicesView: View {
     }
 
     private var phoneSubtitle: String {
-        if store.registeredOnServer { return "已注册到电脑，可以接收来电" }
+        if store.registeredOnServer { return "已注册到来电服务，可以接收来电" }
         if store.voipToken.isEmpty { return "还没有拿到系统推送凭证，先看「设置 → 诊断」" }
-        return "有凭证，但还没注册到电脑"
+        return "有凭证，但还没注册到服务（点设置页「重新注册本机」）"
     }
 
     // MARK: - 来电通道

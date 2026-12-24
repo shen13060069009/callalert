@@ -60,19 +60,19 @@ struct HomeView: View {
     private var heroTitle: String {
         switch store.connection {
         case .online: return "随时待命"
-        case .checking: return "正在连接电脑…"
-        case .offline: return "连不上电脑"
+        case .checking: return "正在连接来电服务…"
+        case .offline: return "连不上来电服务"
         }
     }
 
     private var heroSubtitle: String {
         switch store.connection {
         case .online:
-            return "监听中 · \(store.apiBase())"
+            return "监听中 · 上海服务器"
         case .checking:
             return store.apiBase()
         case .offline(let why):
-            return "\(why) · 去「设置」检查地址，或确认电脑上的推送服务开着"
+            return "\(why) · 去「设置」点一下「保存并测试」，或确认手机能上网"
         }
     }
 
