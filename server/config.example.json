@@ -1,0 +1,9 @@
+{
+  "_说明": "复制本文件为 config.json，把下面几个值换成你自己的",
+  "keyFile": "AuthKey_XXXXXXXXXX.p8",
+  "keyId": "XXXXXXXXXX",
+  "teamId": "YYYYYYYYYY",
+  "bundleId": "com.qiangqiang.callalert",
+  "env": "sandbox",
+  "port": 8686
+}
