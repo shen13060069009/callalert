@@ -1,0 +1,62 @@
+name: build-ios-ipa
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-14
+    timeout-minutes: 30
+
+    steps:
+      - name: 拉取代码
+        uses: actions/checkout@v4
+
+      - name: 查看 Xcode 版本
+        run: xcodebuild -version
+
+      - name: 安装 XcodeGen
+        run: brew install xcodegen
+
+      - name: 生成 Xcode 工程
+        working-directory: app
+        run: xcodegen generate
+
+      - name: 编译（不签名）
+        working-directory: app
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project CallAlert.xcodeproj \
+            -scheme CallAlert \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGN_ENTITLEMENTS="" \
+            build | tail -n 60
+
+      - name: 打包成 ipa
+        working-directory: app
+        run: |
+          APP_PATH="build/Build/Products/Release-iphoneos/CallAlert.app"
+          ls -la "$APP_PATH"
+          # 用 entitlements 做一次 ad-hoc 签名，让二进制里带上 aps-environment，
+          # 这样后续 Sideloadly 重签时推送能力不会丢
+          codesign -f -s - --entitlements "Sources/CallAlert.entitlements" "$APP_PATH" || echo "ad-hoc 签名失败，继续"
+          codesign -d --entitlements - "$APP_PATH" || true
+          mkdir -p Payload
+          cp -R "$APP_PATH" Payload/
+          zip -qry CallAlert.ipa Payload
+          ls -lh CallAlert.ipa
+
+      - name: 上传产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: CallAlert-ipa
+          path: app/CallAlert.ipa
+          if-no-files-found: error
