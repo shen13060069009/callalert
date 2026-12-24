@@ -1,0 +1,10 @@
+{
+  "name": "call-alert-server",
+  "version": "1.0.0",
+  "description": "客服来电 - 本地 APNs VoIP 推送服务",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {}
+}
