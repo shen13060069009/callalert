@@ -23,7 +23,7 @@ const LEGACY_TOKENS_PATH = path.join(ROOT, 'tokens.json');
 const EVENTS_PATH = path.join(ROOT, 'events.json');
 const SETTINGS_PATH = path.join(ROOT, 'settings.json');
 
-const VERSION = '2.0.0';
+const VERSION = '2.1.0';
 const CHANNELS = ['闲鱼A', '闲鱼B', '千牛A', '千牛B'];
 const MAX_EVENTS = 60;
 
@@ -33,7 +33,9 @@ if (!fs.existsSync(CONFIG_PATH)) {
 }
 
 const cfg = JSON.parse(fs.readFileSync(CONFIG_PATH, 'utf8'));
-const PORT = cfg.port || 8686;
+const PORT = Number(process.env.PORT) || cfg.port || 8686;
+// 云服务器上由 nginx 反代时用 BIND=127.0.0.1，只让本机回环访问
+const BIND = process.env.BIND || '0.0.0.0';
 
 // 侧载安装的开发版 App 走沙盒推送通道；只有 App Store / Ad Hoc 版才走 production
 const APNS_HOST = (cfg.env === 'production')
@@ -223,6 +225,10 @@ function parseAddress() {
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://localhost:${PORT}`);
+  if (url.pathname !== '/' && url.pathname !== '/health' && url.pathname !== '/events') {
+    const remote = (req.socket.remoteAddress || '').replace('::ffff:', '');
+    console.log(`[请求] ${req.method} ${url.pathname} ← ${remote} ${req.headers['user-agent'] ? String(req.headers['user-agent']).slice(0, 40) : ''}`);
+  }
   const reply = (code, obj) => {
     const data = JSON.stringify(obj);
     res.writeHead(code, {
@@ -449,15 +455,20 @@ server.on('error', err => {
   process.exit(1);
 });
 
-server.listen(PORT, '0.0.0.0', () => {
+server.listen(PORT, BIND, () => {
   console.log('');
   console.log(`客服来电服务 v${VERSION} 已启动`);
-  console.log(`监听：http://0.0.0.0:${PORT}`);
+  console.log(`监听：http://${BIND}:${PORT}`);
   console.log(`推送通道：${APNS_HOST}${cfg.env === 'production' ? '（生产）' : '（沙盒，侧载版用这个）'}`);
   console.log(`Bundle ID：${cfg.bundleId}.voip`);
   console.log(`已注册设备：${devices.length} 台` + (devices.length ? `（${devices.map(d => d.name).join('、')}）` : ''));
-  console.log('');
-  console.log('本机内网地址（iPhone 的 App 里填这个）：');
-  for (const ip of parseAddress()) console.log(`  http://${ip}:${PORT}`);
+  if (BIND === '0.0.0.0') {
+    console.log('');
+    console.log('本机内网地址（iPhone 的 App 里填这个）：');
+    for (const ip of parseAddress()) console.log(`  http://${ip}:${PORT}`);
+  } else {
+    console.log('');
+    console.log('当前仅监听回环地址，需通过 nginx / 反向代理从外部访问。');
+  }
   console.log('');
 });

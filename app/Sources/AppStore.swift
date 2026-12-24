@@ -19,6 +19,15 @@ final class AppStore: ObservableObject {
         didSet { UserDefaults.standard.set(customJumpURL, forKey: "customJumpURL") }
     }
 
+    @Published var shortcutName: String {
+        didSet { UserDefaults.standard.set(shortcutName, forKey: "shortcutName") }
+    }
+
+    /// 默认服务地址：部署在上海服务器（dongchacaijing.com），手机在任意网络都能连，不再依赖电脑局域网
+    static let defaultServerURL = "https://dongchacaijing.com/callalert-7431d894"
+    /// 默认的 iOS 快捷指令名称：内容只有一步「打开 App → Moonlight」
+    static let defaultShortcutName = "远控"
+
     // MARK: - 运行状态
 
     enum Connection: Equatable {
@@ -47,9 +56,20 @@ final class AppStore: ObservableObject {
 
     private init() {
         let d = UserDefaults.standard
-        self.serverURL = d.string(forKey: "serverURL") ?? "http://192.168.1.21:8686"
-        self.jumpTarget = d.string(forKey: "jumpTarget") ?? "todesk"
+        // 旧版默认填的是电脑局域网 IP（192.168.x / 172.x / 10.x），升级后统一迁到上海服务器的公网地址
+        let savedServer = d.string(forKey: "serverURL") ?? ""
+        let isOldLan = savedServer.isEmpty
+            || savedServer.contains("192.168.")
+            || savedServer.contains("172.")
+            || savedServer.contains("10.")
+            || savedServer.contains("127.0.0.1")
+            || savedServer.contains("localhost")
+        self.serverURL = isOldLan ? Self.defaultServerURL : savedServer
+        // 旧版的 todesk / moonlight：Moonlight iOS 端没有 URL Scheme，点不开；统一改成「快捷指令」方式
+        let savedJump = d.string(forKey: "jumpTarget") ?? "shortcut"
+        self.jumpTarget = (savedJump == "todesk" || savedJump == "moonlight") ? "shortcut" : savedJump
         self.customJumpURL = d.string(forKey: "customJumpURL") ?? ""
+        self.shortcutName = d.string(forKey: "shortcutName") ?? Self.defaultShortcutName
         let saved = d.string(forKey: "voipToken") ?? ""
         self.voipToken = saved
         self.voipReady = !saved.isEmpty
@@ -69,10 +89,13 @@ final class AppStore: ObservableObject {
 
     var jumpURL: URL? {
         switch jumpTarget {
-        case "moonlight":
-            return URL(string: "moonlight://")
-        case "todesk":
-            return URL(string: "todesk://")
+        case "shortcut":
+            let n = shortcutName.trimmingCharacters(in: .whitespacesAndNewlines)
+            var comps = URLComponents()
+            comps.scheme = "shortcuts"
+            comps.host = "run-shortcut"
+            comps.queryItems = [URLQueryItem(name: "name", value: n.isEmpty ? Self.defaultShortcutName : n)]
+            return comps.url
         case "custom":
             let s = customJumpURL.trimmingCharacters(in: .whitespacesAndNewlines)
             return s.isEmpty ? nil : URL(string: s)
@@ -83,9 +106,8 @@ final class AppStore: ObservableObject {
 
     var jumpName: String {
         switch jumpTarget {
-        case "moonlight": return "Moonlight"
-        case "todesk": return "ToDesk"
-        case "custom": return customJumpURL.isEmpty ? "自定义链接" : customJumpURL
+        case "shortcut": return "Moonlight"
+        case "custom": return customJumpURL.isEmpty ? "自定义链接" : "自定义远控"
         default: return "不跳转"
         }
     }
@@ -105,7 +127,7 @@ final class AppStore: ObservableObject {
 
     func apiBase() -> String {
         var s = serverURL.trimmingCharacters(in: .whitespacesAndNewlines)
-        if s.isEmpty { s = "http://192.168.1.21:8686" }
+        if s.isEmpty { s = Self.defaultServerURL }
         let lower = s.lowercased()
         if !lower.hasPrefix("http://") && !lower.hasPrefix("https://") {
             s = "http://" + s

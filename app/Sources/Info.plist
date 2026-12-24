@@ -46,8 +46,7 @@
 	</dict>
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
-		<string>moonlight</string>
-		<string>todesk</string>
+		<string>shortcuts</string>
 		<string>taobao</string>
 		<string>xianyu</string>
 		<string>qianniu</string>

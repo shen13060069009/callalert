@@ -10,8 +10,7 @@ struct SettingsView: View {
     @EnvironmentObject var store: AppStore
 
     private let jumpOptions: [JumpOption] = [
-        JumpOption(id: "todesk", title: "ToDesk", sub: "远控电脑，内外网都能连"),
-        JumpOption(id: "moonlight", title: "Moonlight", sub: "局域网串流，延迟最低"),
+        JumpOption(id: "shortcut", title: "Moonlight（免费）", sub: "接听后运行「快捷指令」→ 自动打开 Moonlight 串流电脑"),
         JumpOption(id: "none", title: "不跳转", sub: "接听后只停在本 App"),
         JumpOption(id: "custom", title: "自定义链接", sub: "填其他 App 的 URL Scheme")
     ]
@@ -49,11 +48,15 @@ struct SettingsView: View {
     private var serverCard: some View {
         Card {
             VStack(alignment: .leading, spacing: 12) {
-                Text("电脑端服务地址")
+                Text("来电服务地址")
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundColor(.ink)
+                Text("已部署在上海服务器，手机在任意网络都能连，不用和电脑同一 Wi‑Fi")
+                    .font(.system(size: 12))
+                    .foregroundColor(.subInk)
+                    .padding(.bottom, 2)
 
-                TextField("http://192.168.1.21:8686", text: $store.serverURL)
+                TextField("https://dongchacaijing.com/callalert-7431d894", text: $store.serverURL)
                     .keyboardType(.URL)
                     .autocapitalization(.none)
                     .disableAutocorrection(true)
@@ -115,8 +118,26 @@ struct SettingsView: View {
                     }
                     .buttonStyle(.plain)
 
+                    if opt.id == "shortcut" && store.jumpTarget == "shortcut" {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("快捷指令名称（在 iPhone「快捷指令」App 里建一个同名指令：打开 App → Moonlight）")
+                                .font(.system(size: 11))
+                                .foregroundColor(.subInk)
+                                .fixedSize(horizontal: false, vertical: true)
+                            TextField("远控", text: $store.shortcutName)
+                                .autocapitalization(.none)
+                                .disableAutocorrection(true)
+                                .font(.system(size: 14, design: .monospaced))
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 10)
+                                .background(Color.fieldBG)
+                                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        }
+                        .padding(.bottom, 6)
+                    }
+
                     if opt.id == "custom" && store.jumpTarget == "custom" {
-                        TextField("例如 todesk:// 或 moonlight://", text: $store.customJumpURL)
+                        TextField("例如 shortcuts://run-shortcut?name=远控", text: $store.customJumpURL)
                             .keyboardType(.URL)
                             .autocapitalization(.none)
                             .disableAutocorrection(true)
