@@ -3,6 +3,8 @@ name: build-ios-ipa
 on:
   push:
     branches: [ main ]
+    paths-ignore:
+      - '**.md'
   workflow_dispatch:
 
 jobs:
@@ -38,18 +40,26 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
             CODE_SIGN_ENTITLEMENTS="" \
-            build | tail -n 60
+            build 2>&1 | tee build.log | tail -n 80
 
       - name: 打包成 ipa
         working-directory: app
         run: |
           APP_PATH="build/Build/Products/Release-iphoneos/CallAlert.app"
           ls -la "$APP_PATH"
+          test -f "$APP_PATH/AppIcon60x60@2x.png" && echo "图标 OK" || echo "警告：没找到图标"
           # 用 entitlements 做一次 ad-hoc 签名，让二进制里带上 aps-environment，
           # 这样后续 Sideloadly 重签时推送能力不会丢
           codesign -f -s - --entitlements "Sources/CallAlert.entitlements" "$APP_PATH" || echo "ad-hoc 签名失败，继续"
+          echo "---- 签名里的 entitlements ----"
           codesign -d --entitlements - "$APP_PATH" || true
+          echo "---- Info.plist 关键项 ----"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP_PATH/Info.plist"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$APP_PATH/Info.plist"
+          /usr/libexec/PlistBuddy -c "Print :UIBackgroundModes" "$APP_PATH/Info.plist"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleDisplayName" "$APP_PATH/Info.plist"
           mkdir -p Payload
+          rm -rf Payload/CallAlert.app
           cp -R "$APP_PATH" Payload/
           zip -qry CallAlert.ipa Payload
           ls -lh CallAlert.ipa

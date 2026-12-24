@@ -8,3 +8,11 @@ server/*.mobileprovision
 Payload/
 build/
 .DS_Store
+dist/
+dist-latest/
+server/devices.json
+server/events.json
+server/settings.json
+.swiftpm/
+xcuserdata/
+*.xcuserstate

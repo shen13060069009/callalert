@@ -1,7 +1,7 @@
 {
   "name": "call-alert-server",
-  "version": "1.0.0",
-  "description": "客服来电 - 本地 APNs VoIP 推送服务",
+  "version": "2.0.0",
+  "description": "客服来电 - APNs VoIP 全屏来电推送服务 v2",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"

@@ -1,12 +1,19 @@
 import SwiftUI
+import UIKit
 
 @main
 struct CallAlertApp: App {
-    @UIApplicationDelegateAdaptor(AppDelegate.self) var delegate
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+    @StateObject private var store = AppStore.shared
 
     var body: some Scene {
         WindowGroup {
             ContentView()
+                .environmentObject(store)
+                .onAppear {
+                    PushManager.shared.start()
+                    Task { await store.onForeground() }
+                }
         }
     }
 }
